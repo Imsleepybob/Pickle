@@ -280,6 +280,93 @@
   .msg--user .bubble code { background: rgba(255, 255, 255, .2); color: #fff; }
 
   .bubble strong { font-weight: 800; }
+  .bubble em { font-style: italic; }
+  .bubble del { text-decoration: line-through; opacity: .7; }
+
+  /* ── 말풍선 안 마크다운 블록 ────────────────────────────── */
+  .bubble > :first-child { margin-top: 0 !important; }
+  .bubble > :last-child { margin-bottom: 0 !important; }
+  .bubble p { margin: 0 0 7px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble h1, .bubble h2, .bubble h3, .bubble h4 {
+    margin: 11px 0 5px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .bubble h1 { font-size: 16.5px; }
+  .bubble h2 { font-size: 15.5px; }
+  .bubble h3 { font-size: 14.5px; }
+  .bubble h4 { font-size: 13.5px; color: var(--ink-2); }
+  .bubble ul, .bubble ol { margin: 4px 0 8px; padding-left: 20px; }
+  .bubble ul:last-child, .bubble ol:last-child { margin-bottom: 0; }
+  .bubble li { margin: 2px 0; }
+  .bubble li > ul, .bubble li > ol { margin: 2px 0 3px; }
+  .bubble li::marker { color: var(--blue-3); }
+  .bubble blockquote {
+    margin: 8px 0;
+    padding: 7px 11px;
+    border-left: 3px solid var(--blue-3);
+    border-radius: 3px 11px 11px 3px;
+    background: #F6F9FF;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .bubble blockquote:last-child { margin-bottom: 0; }
+  .bubble hr { border: 0; border-top: 1px solid var(--line); margin: 11px 0; }
+  .bubble pre {
+    margin: 8px 0;
+    padding: 10px 12px;
+    background: #F5F8FE;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .bubble pre code {
+    display: block;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .bubble .md-table { margin: 8px 0; overflow-x: auto; max-width: 100%; }
+  .bubble .md-table:last-child { margin-bottom: 0; }
+  .bubble table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .bubble th, .bubble td {
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--line-2);
+    text-align: left;
+    vertical-align: top;
+  }
+  .bubble th { background: #FAFBFE; font-weight: 800; color: var(--ink-2); }
+  .bubble tr:last-child td { border-bottom: 0; }
+
+  /* 사용자(파란) 말풍선 안에서는 밝은 색으로 맞춘다. */
+  .msg--user .bubble h1, .msg--user .bubble h2,
+  .msg--user .bubble h3, .msg--user .bubble h4 { color: #fff; }
+  .msg--user .bubble blockquote {
+    background: rgba(255, 255, 255, .16);
+    border-left-color: rgba(255, 255, 255, .75);
+    color: #F3F7FF;
+  }
+  .msg--user .bubble hr { border-top-color: rgba(255, 255, 255, .35); }
+  .msg--user .bubble pre { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .3); }
+  .msg--user .bubble pre code { background: none; color: #fff; }
+  .msg--user .bubble th { background: rgba(255, 255, 255, .16); color: #fff; }
+  .msg--user .bubble th, .msg--user .bubble td { border-bottom-color: rgba(255, 255, 255, .24); }
+  .msg--user .bubble li::marker { color: rgba(255, 255, 255, .85); }
 
   .chip {
     display: inline-flex;
@@ -2115,6 +2202,15 @@
       return PH_LINK + (links.length - 1) + '\u0001' + tail;
     });
 
+    // ~~취소선~~
+    raw = raw.replace(/~~([^~\n]{1,300})~~/g, '<del>$1</del>');
+
+    // **굵게**
+    raw = raw.replace(/\*\*([^*\n]{1,300})\*\*/g, '<strong>$1</strong>');
+
+    // *기울임* — 숫자·영문에 붙은 곱셈 기호(*)는 건드리지 않는다.
+    raw = raw.replace(/(^|[^0-9A-Za-z*])\*([^*\n\s](?:[^*\n]*[^*\n\s])?)\*(?![0-9A-Za-z])/g, '$1<em>$2</em>');
+    // 기울임 안에 굵게가 들어 있던 경우(**)를 한 번 더 굵게 처리한다.
     raw = raw.replace(/\*\*([^*\n]{1,300})\*\*/g, '<strong>$1</strong>');
 
     raw = raw.replace(/\u0001L(\d+)\u0001/g, function (whole, i) { return links[+i] || ''; });
@@ -2123,8 +2219,190 @@
     return raw;
   }
 
+  // 말풍선 본문을 블록(제목·목록·표·인용·코드·구분선) 단위 HTML로 만든다.
   function renderMarkdown(text) {
-    return renderInline(text, null).replace(/\r\n/g, '\n').replace(/\n/g, '<br>');
+    var lines = String(text == null ? '' : text)
+      .replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    var html = '';
+    var i = 0;
+    var line, m, buf, lang, fence, head, rows, aligns, qlines;
+
+    function cellsOf(src) {
+      var s = String(src).trim();
+      if (s.charAt(0) === '|') s = s.slice(1);
+      if (s.charAt(s.length - 1) === '|') s = s.slice(0, -1);
+      return s.split('|');
+    }
+    function isTableSep(src) {
+      var s = String(src).trim();
+      if (s.indexOf('|') === -1) return false;
+      return /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(s);
+    }
+    function isTableStart(idx) {
+      return !!lines[idx] && lines[idx].indexOf('|') !== -1 &&
+        idx + 1 < lines.length && isTableSep(lines[idx + 1]);
+    }
+    function colAlign(cell) {
+      var t = String(cell).trim();
+      if (/^:-{2,}:$/.test(t)) return 'center';
+      if (/^-{2,}:$/.test(t)) return 'right';
+      if (/^:-{2,}$/.test(t)) return 'left';
+      return '';
+    }
+    function listMatch(src) {
+      return src.match(/^([ \t]*)([-*\u2022+]|\d{1,3}[.)])[ \t]+(\S.*)$/);
+    }
+    function indentOf(white) {
+      var n = 0, k, ch;
+      for (k = 0; k < white.length; k++) { ch = white.charAt(k); n += ch === '\t' ? 4 : 1; }
+      return n;
+    }
+    function isFence(src) {
+      return String(src).match(/^[ \t]*(`{3,}|~{3,})[ \t]*([A-Za-z0-9_+#.\-]*)[ \t]*$/);
+    }
+    function isHr(src) {
+      return /^[ \t]*([-*_])([ \t]*\1){2,}[ \t]*$/.test(String(src));
+    }
+    function startsBlock(src) {
+      return /^[ \t]*(#{1,6}[ \t]|>[ \t]?)/.test(src) || !!listMatch(src) ||
+        isHr(src) || !!isFence(src);
+    }
+
+    // 같은 들여쓰기의 연속 항목을 <ul>/<ol>로 묶는다. 더 깊은 항목은 앞 항목 안에 중첩한다.
+    function parseList(baseIndent) {
+      var tag = '';
+      var items = [];
+      var cur = '';
+      var lm, ind, thisTag, sub;
+
+      while (i < lines.length) {
+        lm = listMatch(lines[i]);
+        if (!lm) {
+          // 항목에 이어지는 들여쓴 설명 줄은 그 항목에 붙인다.
+          if (cur !== '' && lines[i].trim() && !startsBlock(lines[i]) &&
+              indentOf((lines[i].match(/^[ \t]*/) || [''])[0]) > baseIndent) {
+            cur += '<br>' + renderInline(lines[i].trim(), null);
+            i++;
+            continue;
+          }
+          break;
+        }
+        ind = indentOf(lm[1]);
+        if (ind < baseIndent) break;
+        thisTag = /^\d/.test(lm[2]) ? 'ol' : 'ul';
+        if (ind > baseIndent) {
+          if (cur === '') break;
+          sub = parseList(ind);
+          if (!sub) break;
+          cur += sub;
+          continue;
+        }
+        if (!tag) tag = thisTag;
+        else if (thisTag !== tag) break;
+        if (cur !== '') items.push('<li>' + cur + '</li>');
+        cur = renderInline(lm[3], null);
+        i++;
+      }
+      if (cur !== '') items.push('<li>' + cur + '</li>');
+      if (!tag || !items.length) return '';
+      return '<' + tag + '>' + items.join('') + '</' + tag + '>';
+    }
+
+    while (i < lines.length) {
+      line = lines[i];
+      if (!line.trim()) { i++; continue; }
+
+      // 펜스 코드 블록 — 내부는 이스케이프만 하고 마크다운 파싱을 하지 않는다.
+      m = isFence(line);
+      if (m) {
+        fence = m[1];
+        lang = (m[2] || '').toLowerCase();
+        buf = [];
+        i++;
+        while (i < lines.length) {
+          var close = lines[i].match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+          if (close && close[1].charAt(0) === fence.charAt(0) && close[1].length >= fence.length) {
+            i++;
+            break;
+          }
+          buf.push(lines[i]);
+          i++;
+        }
+        html += '<pre><code' +
+          (lang && lang !== 'card' ? ' class="language-' + escapeHtml(lang) + '"' : '') +
+          '>' + escapeHtml(buf.join('\n')) + '</code></pre>';
+        continue;
+      }
+
+      // 제목 (# ~ ######, 말풍선에서는 h4까지만 쓴다)
+      m = line.match(/^[ \t]*(#{1,6})[ \t]+(.*)$/);
+      if (m) {
+        var lv = Math.min(m[1].length, 4);
+        html += '<h' + lv + '>' + renderInline(m[2].replace(/[ \t]+#+[ \t]*$/, '').trim(), null) + '</h' + lv + '>';
+        i++;
+        continue;
+      }
+
+      // 수평 구분선
+      if (isHr(line)) { html += '<hr>'; i++; continue; }
+
+      // 파이프 표
+      if (isTableStart(i)) {
+        head = cellsOf(line);
+        aligns = cellsOf(lines[i + 1]).map(colAlign);
+        rows = [];
+        i += 2;
+        while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1) {
+          rows.push(cellsOf(lines[i]));
+          i++;
+        }
+        html += '<div class="md-table"><table><thead><tr>' + head.map(function (c, ci) {
+          return '<th' + (aligns[ci] ? ' style="text-align:' + aligns[ci] + '"' : '') + '>' +
+            renderInline(c.trim(), null) + '</th>';
+        }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
+          var cells = [];
+          for (var ci = 0; ci < head.length; ci++) {
+            cells.push('<td' + (aligns[ci] ? ' style="text-align:' + aligns[ci] + '"' : '') + '>' +
+              renderInline((r[ci] || '').trim(), null) + '</td>');
+          }
+          return '<tr>' + cells.join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
+        continue;
+      }
+
+      // 인용문
+      if (/^[ \t]*>/.test(line)) {
+        qlines = [];
+        while (i < lines.length && /^[ \t]*>/.test(lines[i])) {
+          qlines.push(lines[i].replace(/^[ \t]*>[ \t]?/, ''));
+          i++;
+        }
+        html += '<blockquote>' + qlines.map(function (t) {
+          return renderInline(t, null);
+        }).join('<br>') + '</blockquote>';
+        continue;
+      }
+
+      // 목록
+      m = listMatch(line);
+      if (m) {
+        var listHtml = parseList(indentOf(m[1]));
+        if (listHtml) { html += listHtml; continue; }
+      }
+
+      // 일반 단락 — 빈 줄로 나뉘고, 단락 안의 줄바꿈만 <br>로 남긴다.
+      buf = [];
+      while (i < lines.length && lines[i].trim() &&
+             !startsBlock(lines[i]) && !isTableStart(i)) {
+        buf.push(renderInline(lines[i], null));
+        i++;
+      }
+      if (!buf.length) { buf.push(renderInline(lines[i], null)); i++; }
+      var phtml = buf.join('<br>');
+      if (phtml.replace(/<br>/g, '').trim()) html += '<p>' + phtml + '</p>';
+    }
+
+    return html;
   }
 
   // ```card … ``` 펜스를 본문과 분리한다. 닫히지 않은 펜스도 카드로 살린다.
