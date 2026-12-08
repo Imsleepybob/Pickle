@@ -314,7 +314,6 @@
   .msg--user .chip:hover { background: rgba(255, 255, 255, .26); }
 
   .meta {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -338,8 +337,18 @@
     background: var(--amber);
     animation: pulse 1.1s infinite;
   }
+  .status.is-working { color: var(--blue); }
+  .status.is-working .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--blue);
+    animation: pulse 1.1s infinite;
+  }
   .status.is-done { color: #047857; }
   .status.is-failed { color: var(--red); }
+  .status.is-failed .dot {
+    width: 5px; height: 5px; border-radius: 2px;
+    background: var(--red);
+  }
   .status .retry {
     text-decoration: underline;
     font-weight: 800;
@@ -783,38 +792,37 @@
   }
 
   /* ── 답장 ─────────────────────────────────────────────── */
+  /* 두 종류(내 메시지·피클 메시지) 답장 버튼은 같은 모양·같은 애니메이션을 쓴다.
+     자리는 메타 줄 안에서만 정한다 — 말풍선 위로 절대 위치로 떠 있지 않는다.
+     자리는 미리 잡아 두고(opacity만 바꿈) 호버할 때 살짝 떠오르며 나타난다. */
   .reply-btn {
     display: inline-flex;
     align-items: center;
+    flex: 0 0 auto;
     gap: 3px;
     height: 20px;
     padding: 0 6px;
-    margin-left: 1px;
     border-radius: 7px;
     font-size: 10.5px;
     font-weight: 800;
     color: var(--muted-2);
     opacity: 0;
+    transform: translateY(3px) scale(.94);
     white-space: nowrap;
-    transition: opacity .15s, background .15s, color .15s;
+    transition: opacity .18s ease, transform .18s ease, background .15s, color .15s;
   }
   .reply-btn svg { display: block; }
-  .msg:hover .reply-btn, .reply-btn:focus-visible { opacity: 1; }
+  .msg:hover .reply-btn,
+  .msg:focus-within .reply-btn,
+  .reply-btn:focus-visible { opacity: 1; transform: translateY(0) scale(1); }
   .reply-btn:hover { background: var(--blue-mist); color: var(--blue); }
-  @media (hover: none) { .reply-btn { opacity: .6; } }
-
-  /* 내 메시지: 답장 버튼은 시각·상태의 왼쪽(바깥)으로 빼서
-     오른쪽 정렬을 건드리지 않고, 호버할 때만 살짝 떠오른다. */
-  .msg--user .reply-btn {
-    position: absolute;
-    top: 50%;
-    right: 100%;
-    margin: 0 3px 0 0;
-    transform: translate(5px, -50%);
-    transition: opacity .16s ease, transform .16s ease, background .15s, color .15s;
+  @media (hover: none) {
+    .reply-btn { opacity: .6; transform: none; }
   }
-  .msg--user:hover .reply-btn,
-  .msg--user .reply-btn:focus-visible { transform: translate(0, -50%); }
+
+  /* 내 메시지는 시각·상태가 오른쪽 끝에 남고, 답장 버튼이 그 왼쪽에 앉는다. */
+  .msg--user .reply-btn { order: -1; margin-right: 1px; }
+  .msg--pickle .reply-btn { margin-left: 1px; }
 
   .quote {
     display: block;
@@ -859,6 +867,30 @@
 
   .msg.is-flash .bubble,
   .msg.is-flash .card { animation: flashHit 1.3s ease-out; }
+
+  /* ── 읽고 진행 중 (로딩 말풍선) ─────────────────────────── */
+  .msg--typing { animation: msgIn .2s ease-out both; }
+  .typing-bubble {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 13px 16px;
+    min-height: 40px;
+  }
+  .typing-bubble i {
+    display: block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #9AAAC4;
+    animation: typingBounce 1.25s ease-in-out infinite;
+  }
+  .typing-bubble i:nth-child(2) { animation-delay: .16s; }
+  .typing-bubble i:nth-child(3) { animation-delay: .32s; }
+
+  @keyframes typingBounce {
+    0%, 70%, 100% { transform: translateY(0); opacity: .45; }
+    35% { transform: translateY(-5px); opacity: 1; }
+  }
 
   .reply-bar {
     display: none;
@@ -1698,7 +1730,8 @@
 
   function render() {
     var list = mergedMessages();
-    var sig = messageSignature(list);
+    var typing = typingMessage(list) ? true : false;
+    var sig = messageSignature(list) + (typing ? '|typing' : '');
 
     if (state.hasRendered && sig === state.renderSig) {
       el.empty.classList.toggle('is-visible', list.length === 0);
@@ -1733,6 +1766,11 @@
       frag.appendChild(node);
     }
 
+    if (typing) {
+      frag.appendChild(typingElement());
+      idsNow['__typing'] = 1;
+    }
+
     el.list.innerHTML = '';
     el.list.appendChild(frag);
 
@@ -1753,6 +1791,55 @@
     span.textContent = dayLabel(date);
     box.appendChild(span);
     return box;
+  }
+
+  // 사용자 메시지가 'working'인데 그 뒤에 피클 답장이 아직 없으면
+  // '읽고 답장 준비 중' 로딩 말풍선을 보여 준다. 1시간 넘게 그대로인 행은
+  // 오래된 기록으로 보고 무시한다.
+  var TYPING_MAX_AGE_MS = 60 * 60 * 1000;
+
+  function typingMessage(list) {
+    var now = Date.now();
+    for (var i = list.length - 1; i >= 0; i--) {
+      var m = list[i];
+      if (m.sender !== 'user' || m._optimistic || m.status !== 'working') continue;
+
+      var answered = false;
+      for (var j = i + 1; j < list.length; j++) {
+        var p = list[j];
+        if (p.sender !== 'pickle') continue;
+        if (p.reply_to && m.id && p.reply_to !== m.id) continue; // 다른 메시지에 답한 것
+        answered = true;
+        break;
+      }
+      if (answered) continue;
+
+      var at = parseStamp(m.created_at);
+      if (at && now - at.getTime() > TYPING_MAX_AGE_MS) continue;
+      return m;
+    }
+    return null;
+  }
+
+  function typingElement() {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg msg--pickle msg--typing';
+    wrap.setAttribute('role', 'status');
+    wrap.setAttribute('aria-label', '피클이 메시지를 읽고 답장을 준비하는 중');
+
+    var av = document.createElement('div');
+    av.className = 'avatar';
+    av.innerHTML = characterSvg(30, 'ty' + Math.random().toString(36).slice(2, 8));
+    wrap.appendChild(av);
+
+    var col = document.createElement('div');
+    col.className = 'bubble-col';
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble typing-bubble';
+    bubble.innerHTML = '<i></i><i></i><i></i>';
+    col.appendChild(bubble);
+    wrap.appendChild(col);
+    return wrap;
   }
 
   function messageElement(m, date) {
@@ -1962,11 +2049,26 @@
       span.appendChild(document.createTextNode('전송됨'));
       return span;
     }
-    if (status === 'done') {
-      span.classList.add('is-done');
-      span.appendChild(document.createTextNode('✓ 읽음'));
+    if (status === 'working') {
+      span.classList.add('is-working');
+      var d3 = document.createElement('i'); d3.className = 'dot';
+      span.appendChild(d3);
+      span.appendChild(document.createTextNode('진행 중'));
       return span;
     }
+    if (status === 'done') {
+      span.classList.add('is-done');
+      span.appendChild(document.createTextNode('✓ 답장완료'));
+      return span;
+    }
+    if (status === 'failed') {
+      span.classList.add('is-failed');
+      var d4 = document.createElement('i'); d4.className = 'dot';
+      span.appendChild(d4);
+      span.appendChild(document.createTextNode('실패'));
+      return span;
+    }
+    if (status === 'reply') return null;
     if (status) {
       span.textContent = status;
       return span;
