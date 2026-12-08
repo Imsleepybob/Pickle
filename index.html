@@ -1505,7 +1505,7 @@
       span.classList.add('is-pending');
       var d1 = document.createElement('i'); d1.className = 'dot';
       span.appendChild(d1);
-      span.appendChild(document.createTextNode('보내는 중'));
+      span.appendChild(document.createTextNode('전송 중'));
       return span;
     }
 
@@ -1514,12 +1514,12 @@
       span.classList.add('is-pending');
       var d2 = document.createElement('i'); d2.className = 'dot';
       span.appendChild(d2);
-      span.appendChild(document.createTextNode('답변 대기 중'));
+      span.appendChild(document.createTextNode('전송됨'));
       return span;
     }
     if (status === 'done') {
       span.classList.add('is-done');
-      span.appendChild(document.createTextNode('✓ 답변 완료'));
+      span.appendChild(document.createTextNode('✓ 읽음'));
       return span;
     }
     if (status) {
