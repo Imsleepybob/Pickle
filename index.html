@@ -314,6 +314,7 @@
   .msg--user .chip:hover { background: rgba(255, 255, 255, .26); }
 
   .meta {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -801,6 +802,19 @@
   .msg:hover .reply-btn, .reply-btn:focus-visible { opacity: 1; }
   .reply-btn:hover { background: var(--blue-mist); color: var(--blue); }
   @media (hover: none) { .reply-btn { opacity: .6; } }
+
+  /* 내 메시지: 답장 버튼은 시각·상태의 왼쪽(바깥)으로 빼서
+     오른쪽 정렬을 건드리지 않고, 호버할 때만 살짝 떠오른다. */
+  .msg--user .reply-btn {
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    margin: 0 3px 0 0;
+    transform: translate(5px, -50%);
+    transition: opacity .16s ease, transform .16s ease, background .15s, color .15s;
+  }
+  .msg--user:hover .reply-btn,
+  .msg--user .reply-btn:focus-visible { transform: translate(0, -50%); }
 
   .quote {
     display: block;
