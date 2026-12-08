@@ -868,7 +868,6 @@
   .msg.is-flash .bubble,
   .msg.is-flash .card { animation: flashHit 1.3s ease-out; }
 
-  /* ── 읽고 진행 중 (로딩 말풍선) ─────────────────────────── */
   .msg--typing { animation: msgIn .2s ease-out both; }
   .typing-bubble {
     display: inline-flex;
@@ -2053,12 +2052,12 @@
       span.classList.add('is-working');
       var d3 = document.createElement('i'); d3.className = 'dot';
       span.appendChild(d3);
-      span.appendChild(document.createTextNode('진행 중'));
+      span.appendChild(document.createTextNode('읽음'));
       return span;
     }
     if (status === 'done') {
       span.classList.add('is-done');
-      span.appendChild(document.createTextNode('✓ 답장완료'));
+      span.appendChild(document.createTextNode('✓ 완료'));
       return span;
     }
     if (status === 'failed') {
