@@ -801,11 +801,9 @@
 
 <div class="app">
 
-  <!-- ================= 헤더 ================= -->
   <header class="app-header">
     <div class="brand">
       <div class="brand-char" aria-hidden="true">
-        <!-- 피클 캐릭터(ㅍ) : 숨쉬기 + 눈 깜빡임 -->
         <svg width="44" height="44" viewBox="0 0 120 120" role="img" aria-label="피클">
           <defs>
             <linearGradient id="pgHead" x1="0" y1="0" x2=".6" y2="1">
@@ -866,7 +864,6 @@
     </div>
   </header>
 
-  <!-- ================= 대화 ================= -->
   <main class="chat" id="chatScroll">
     <div class="messages" id="messageList" role="log" aria-live="polite" aria-relevant="additions"></div>
 
@@ -899,7 +896,6 @@
     새 메시지
   </button>
 
-  <!-- ================= 입력 ================= -->
   <footer class="composer-wrap">
     <div class="composer">
       <button class="attach-btn" id="btnAttach" title="파일 첨부 (최대 15MB)">
@@ -928,7 +924,6 @@
   </footer>
 </div>
 
-<!-- ================= 설정 모달 ================= -->
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="modal-panel">
     <div class="modal-head">
@@ -1002,6 +997,7 @@
 <script>
 (function () {
   'use strict';
+
   var LS_SETTINGS = 'pickle_pc_chat_settings_v1';
   var LS_SEEN = 'pickle_pc_chat_seen_v1';
   var MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -1359,7 +1355,7 @@
       .replace(/\s+/g, ' ')
       .trim();
   }
-  
+
   function mergedMessages() {
     var out = [];
     var i;
@@ -1496,4 +1492,620 @@
     if (m._failed) {
       span.classList.add('is-failed');
       span.appendChild(document.createTextNode('전송 실패'));
-      var retry = document.createElemen... (22KB 남음)
+      var retry = document.createElement('button');
+      retry.className = 'retry';
+      retry.type = 'button';
+      retry.textContent = '다시 시도';
+      retry.addEventListener('click', function () { retrySend(m); });
+      span.appendChild(retry);
+      return span;
+    }
+
+    if (m._optimistic) {
+      span.classList.add('is-pending');
+      var d1 = document.createElement('i'); d1.className = 'dot';
+      span.appendChild(d1);
+      span.appendChild(document.createTextNode('보내는 중'));
+      return span;
+    }
+
+    var status = m.status;
+    if (status === 'pending') {
+      span.classList.add('is-pending');
+      var d2 = document.createElement('i'); d2.className = 'dot';
+      span.appendChild(d2);
+      span.appendChild(document.createTextNode('답변 대기 중'));
+      return span;
+    }
+    if (status === 'done') {
+      span.classList.add('is-done');
+      span.appendChild(document.createTextNode('✓ 답변 완료'));
+      return span;
+    }
+    if (status) {
+      span.textContent = status;
+      return span;
+    }
+    return null;
+  }
+
+  var PH_CODE = '\u0001C';
+  var PH_LINK = '\u0001L';
+
+  function renderMarkdown(text) {
+    var raw = escapeHtml(text);
+    var codes = [];
+    var links = [];
+
+    raw = raw.replace(/`([^`\n]{1,400})`/g, function (whole, code) {
+      codes.push(code);
+      return PH_CODE + (codes.length - 1) + '\u0001';
+    });
+
+    raw = raw.replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/g, function (whole, label, url) {
+      links.push(linkHtml(label, url));
+      return PH_LINK + (links.length - 1) + '\u0001';
+    });
+
+    raw = raw.replace(/(https?:\/\/[^\s<]+)/g, function (whole, url) {
+      var trimmed = url.replace(/[.,;:!?]+$/, '');
+      var tail = url.slice(trimmed.length);
+      if (trimmed.charAt(trimmed.length - 1) === ')' && trimmed.split('(').length < trimmed.split(')').length) {
+        trimmed = trimmed.slice(0, -1);
+        tail = ')' + tail;
+      }
+      links.push(linkHtml(null, trimmed));
+      return PH_LINK + (links.length - 1) + '\u0001' + tail;
+    });
+
+    raw = raw.replace(/\*\*([^*\n]{1,300})\*\*/g, '<strong>$1</strong>');
+
+    raw = raw.replace(/\u0001L(\d+)\u0001/g, function (whole, i) { return links[+i] || ''; });
+    raw = raw.replace(/\u0001C(\d+)\u0001/g, function (whole, i) { return '<code>' + codes[+i] + '</code>'; });
+
+    raw = raw.replace(/\r\n/g, '\n').replace(/\n/g, '<br>');
+
+    return raw;
+  }
+
+  function isAttachmentLink(label, url) {
+    if (label && /^첨부파일/.test(label)) return true;
+    return /drive\.google\.com|docs\.google\.com|googleusercontent\.com/.test(url);
+  }
+
+  function linkHtml(label, url) {
+    if (isAttachmentLink(label, url)) {
+      var name = label ? label.replace(/^첨부파일\s*:\s*/, '') : '드라이브 파일';
+      if (name.length > 60) name = name.slice(0, 57) + '…';
+      return '<a class="chip" href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+        '<span class="chip-ic">📎</span>' +
+        '<span class="chip-name">' + name + '</span>' +
+        '<span class="chip-go">열기</span></a>';
+    }
+
+    var text = label ? label : shortUrl(url);
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + text + '</a>';
+  }
+
+  function shortUrl(url) {
+    var text = String(url).replace(/^https?:\/\//, '').replace(/^www\./, '');
+    if (text.length > 48) text = text.slice(0, 45) + '…';
+    return text;
+  }
+
+  function characterSvg(size, uid) {
+    var gid = 'pg_' + uid;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2=".6" y2="1">' +
+      '<stop offset="0" stop-color="#6EA8FF"/><stop offset=".55" stop-color="#3B82F6"/>' +
+      '<stop offset="1" stop-color="#2563EB"/></linearGradient></defs>' +
+      '<g class="pc-body">' +
+      '<path d="M20 30 H100 M34 30 V90 M86 30 V90 M20 90 H100" fill="none" stroke="url(#' + gid + ')" ' +
+      'stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<ellipse cx="60" cy="60" rx="19" ry="16.5" fill="#FFFFFF" opacity=".97"/>' +
+      '<g class="pc-eyes">' +
+      '<ellipse cx="52.5" cy="59" rx="4.4" ry="5.2" fill="#173B8F"/>' +
+      '<ellipse cx="67.5" cy="59" rx="4.4" ry="5.2" fill="#173B8F"/>' +
+      '<circle cx="54" cy="57" r="1.5" fill="#fff"/><circle cx="69" cy="57" r="1.5" fill="#fff"/>' +
+      '</g>' +
+      '<path d="M55.5 67.5 q4.5 3.6 9 0" fill="none" stroke="#173B8F" stroke-width="2.3" stroke-linecap="round"/>' +
+      '<circle cx="36" cy="64" r="4.2" fill="#93C5FD" opacity=".5"/>' +
+      '<circle cx="84" cy="64" r="4.2" fill="#93C5FD" opacity=".5"/>' +
+      '</g></svg>';
+  }
+
+  function sendMessage() {
+    var text = el.input.value.replace(/\s+$/, '');
+    if (!text.trim()) return;
+
+    if (!isConfigured()) {
+      openSettings();
+      toast('먼저 웹 앱 URL과 비밀 토큰을 설정해 주세요.');
+      return;
+    }
+
+    var clientId = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    var optimistic = {
+      id: clientId,
+      created_at: nowStamp(),
+      sender: 'user',
+      message: text,
+      status: 'pending',
+      reply_to: '',
+      row: 0,
+      _optimistic: true,
+      _failed: false
+    };
+
+    state.optimistic.push(optimistic);
+    el.input.value = '';
+    autoGrow();
+    updateSendButton();
+    render();
+    scrollToBottom(true);
+
+    postSend(optimistic);
+  }
+
+  function postSend(optimistic) {
+    optimistic._failed = false;
+    render();
+
+    apiPost({
+      token: settings.token,
+      action: 'send',
+      id: optimistic.id,
+      message: optimistic.message
+    }).then(function (data) {
+      removeOptimistic(optimistic.id);
+      if (data.message) upsertServerMessage(normalizeMessage(data.message));
+      setConn('ok');
+      render();
+      scrollToBottom(true);
+      fetchMessages({ silent: true });
+    }).catch(function (err) {
+      optimistic._failed = true;
+      setConn('error', err.message);
+      render();
+      toast('보내지 못했어요: ' + (err.message || '알 수 없는 오류'), 'error');
+    });
+  }
+
+  function retrySend(optimistic) {
+    optimistic._failed = false;
+    postSend(optimistic);
+  }
+
+  function removeOptimistic(id) {
+    var next = [];
+    for (var i = 0; i < state.optimistic.length; i++) {
+      if (state.optimistic[i].id !== id) next.push(state.optimistic[i]);
+    }
+    state.optimistic = next;
+  }
+
+  function upsertServerMessage(m) {
+    for (var i = 0; i < state.messages.length; i++) {
+      if (state.messages[i].id === m.id) {
+        state.messages[i] = m;
+        return;
+      }
+    }
+    state.messages.push(m);
+  }
+
+  function handleFiles(files) {
+    if (!files || !files.length) return;
+    var file = files[0];
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast('파일이 너무 커요. 최대 15MB까지 보낼 수 있어요.', 'error');
+      el.fileInput.value = '';
+      return;
+    }
+    if (!isConfigured()) {
+      openSettings();
+      toast('먼저 웹 앱 URL과 비밀 토큰을 설정해 주세요.');
+      return;
+    }
+
+    setUploading(true, file.name);
+
+    readAsDataURL(file).then(function (dataUrl) {
+      return apiPost({
+        token: settings.token,
+        action: 'upload',
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        data: dataUrl
+      });
+    }).then(function (data) {
+      setUploading(false, '');
+      var link = '[첨부파일: ' + data.fileName + '](' + data.fileUrl + ')';
+      var hadText = el.input.value.trim().length > 0;
+
+      if (hadText) {
+        el.input.value = el.input.value.replace(/\s+$/, '') + '\n' + link + ' ';
+        autoGrow();
+        updateSendButton();
+        el.input.focus();
+        toast('첨부 링크를 입력창에 넣었어요. 내용을 더 쓰고 전송해 주세요.', 'ok');
+      } else {
+        el.input.value = link;
+        autoGrow();
+        updateSendButton();
+        sendMessage();
+        toast('파일을 드라이브에 올리고 메시지로 보냈어요.', 'ok');
+      }
+    }).catch(function (err) {
+      setUploading(false, '');
+      toast('업로드 실패: ' + (err.message || '알 수 없는 오류'), 'error');
+    });
+
+    el.fileInput.value = '';
+  }
+
+  function readAsDataURL(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('파일을 읽지 못했어요.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setUploading(busy, name) {
+    el.uploadStatus.classList.toggle('is-visible', !!busy);
+    el.uploadText.textContent = busy ? ('업로드 중… ' + name) : '';
+    el.btnAttach.disabled = !!busy;
+  }
+
+  function setConn(kind, message) {
+    state.conn = kind;
+    state.connMessage = message || '';
+
+    var text = '설정 필요';
+    if (kind === 'ok') {
+      text = '연결됨';
+      state.lastSync = state.lastSync || new Date();
+    } else if (kind === 'loading') {
+      text = '연결 중';
+    } else if (kind === 'error') {
+      text = '연결 실패';
+    }
+
+    el.badge.className = 'badge ' +
+      (kind === 'ok' ? 'is-ok' : kind === 'loading' ? 'is-loading' : kind === 'error' ? 'is-error' : 'is-unset');
+    el.connText.textContent = text;
+
+    var tip = '연결 상태';
+    if (kind === 'ok' && state.lastSync) {
+      tip = '마지막 확인 ' + timeLabel(state.lastSync);
+    } else if (kind === 'error') {
+      tip = message || '연결 실패';
+    } else if (kind === 'unset') {
+      tip = '설정에서 웹 앱 URL과 토큰을 넣어 주세요';
+    }
+    el.badge.title = tip;
+  }
+
+  function updateRefreshButton() {
+    el.btnRefresh.classList.toggle('is-spinning', state.loading);
+  }
+
+  function updateTitle() {
+    var base = '피클 · PC 브리지';
+    document.title = state.unread > 0 ? '(' + state.unread + ') ' + base : base;
+  }
+
+  function updateSendButton() {
+    el.btnSend.disabled = el.input.value.trim().length === 0 || !isConfigured();
+  }
+
+  function updateNotifyButton() {
+    var on = settings.notify && ('Notification' in window) && Notification.permission === 'granted';
+    el.btnNotify.classList.toggle('is-on', !!on);
+    el.btnNotify.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.btnNotify.title = on ? '새 답장 알림 켜짐 (끄기)' : '새 답장 알림 켜기';
+    el.swNotify.classList.toggle('is-on', !!on);
+    el.swNotify.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+
+  function autoGrow() {
+    el.input.style.height = 'auto';
+    el.input.style.height = Math.min(el.input.scrollHeight, 150) + 'px';
+  }
+
+  function nearBottom() {
+    var c = el.chat;
+    return c.scrollHeight - c.scrollTop - c.clientHeight < 140;
+  }
+
+  function scrollToBottom(smooth) {
+    var c = el.chat;
+    try {
+      c.scrollTo({ top: c.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    } catch (err) {
+      c.scrollTop = c.scrollHeight;
+    }
+    state.unread = 0;
+    updateTitle();
+    el.btnJump.classList.remove('is-visible');
+  }
+
+  function toast(message, kind) {
+    var box = document.createElement('div');
+    box.className = 'toast' + (kind ? ' is-' + kind : '');
+    box.textContent = message;
+    el.toastWrap.appendChild(box);
+
+    window.setTimeout(function () {
+      box.style.opacity = '0';
+      box.style.transform = 'translateY(8px)';
+      box.style.transition = 'opacity .25s, transform .25s';
+      window.setTimeout(function () {
+        if (box.parentNode) box.parentNode.removeChild(box);
+      }, 260);
+    }, 3200);
+  }
+
+  function openSettings() {
+    el.fUrl.value = settings.url;
+    el.fToken.value = settings.token;
+    el.fInterval.value = String(settings.interval);
+    updateNotifyButton();
+    el.modal.classList.add('is-open');
+    window.setTimeout(function () { el.fUrl.focus(); }, 60);
+  }
+
+  function closeSettings() {
+    el.modal.classList.remove('is-open');
+  }
+
+  function saveSettingsFromForm() {
+    var url = el.fUrl.value.trim();
+    var token = el.fToken.value.trim();
+    var interval = clampInterval(el.fInterval.value);
+
+    if (url && !/^https?:\/\//.test(url)) {
+      toast('URL은 https:// 로 시작해야 해요.', 'error');
+      return;
+    }
+    if (url && !/\/exec(\?|$)/.test(url)) {
+      toast('웹 앱 URL은 …/exec 로 끝나야 해요. (/dev 아님)', 'error');
+      return;
+    }
+    if (url && !token) {
+      toast('비밀 토큰도 함께 넣어 주세요.', 'error');
+      return;
+    }
+
+    settings.url = url;
+    settings.token = token;
+    settings.interval = interval;
+    saveSettings();
+
+    closeSettings();
+    updateSendButton();
+    render();
+    startPolling();
+
+    if (isConfigured()) {
+      toast('설정을 저장했어요. 연결을 확인할게요…', 'ok');
+      fetchMessages({ silent: false });
+    } else {
+      setConn('unset');
+    }
+  }
+
+  function testConnection() {
+    var url = el.fUrl.value.trim();
+    var token = el.fToken.value.trim();
+
+    if (!url || !token) {
+      toast('URL과 토큰을 먼저 넣어 주세요.', 'error');
+      return;
+    }
+
+    var oldUrl = settings.url;
+    var oldToken = settings.token;
+    settings.url = url;
+    settings.token = token;
+
+    el.btnTest.disabled = true;
+    el.btnTest.textContent = '확인 중…';
+
+    apiGet('action=ping').then(function (data) {
+      setConn('ok');
+      toast('연결 성공! 메시지 ' + (data.count != null ? data.count + '개를 읽었어요.' : '연결됐어요.'), 'ok');
+    }).catch(function (err) {
+      setConn('error', err.message);
+      toast('연결 실패: ' + (err.message || '알 수 없는 오류'), 'error');
+    }).then(function () {
+      settings.url = oldUrl;
+      settings.token = oldToken;
+      el.btnTest.disabled = false;
+      el.btnTest.textContent = '연결 테스트';
+    });
+  }
+
+  function toggleNotifications() {
+    if (!('Notification' in window)) {
+      toast('이 브라우저는 알림을 지원하지 않아요.', 'error');
+      return;
+    }
+    if (location.protocol === 'file:') {
+      toast('알림은 https 주소나 localhost에서 열었을 때 동작해요.', 'error');
+      return;
+    }
+
+    if (settings.notify && Notification.permission === 'granted') {
+      settings.notify = false;
+      saveSettings();
+      updateNotifyButton();
+      toast('새 답장 알림을 껐어요.');
+      return;
+    }
+
+    if (Notification.permission === 'denied') {
+      toast('브라우저 주소창의 자물쇠 아이콘에서 알림을 허용해 주세요.', 'error');
+      return;
+    }
+
+    Notification.requestPermission().then(function (permission) {
+      if (permission === 'granted') {
+        settings.notify = true;
+        saveSettings();
+        updateNotifyButton();
+        toast('새 답장 알림을 켰어요.', 'ok');
+      } else {
+        settings.notify = false;
+        saveSettings();
+        updateNotifyButton();
+        toast('알림이 허용되지 않았어요.');
+      }
+    });
+  }
+
+  function startPolling() {
+    stopPolling();
+    if (!isConfigured()) {
+      setConn('unset');
+      return;
+    }
+    var ms = Math.max(5, settings.interval) * 1000;
+    state.timer = window.setInterval(function () {
+      fetchMessages({ silent: true });
+    }, ms);
+  }
+
+  function stopPolling() {
+    if (state.timer) {
+      window.clearInterval(state.timer);
+      state.timer = null;
+    }
+  }
+
+  function bindEvents() {
+    el.btnSend.addEventListener('click', sendMessage);
+
+    el.input.addEventListener('input', function () {
+      autoGrow();
+      updateSendButton();
+    });
+
+    el.input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    el.btnAttach.addEventListener('click', function () {
+      if (!isConfigured()) {
+        openSettings();
+        toast('먼저 웹 앱 URL과 비밀 토큰을 설정해 주세요.');
+        return;
+      }
+      el.fileInput.click();
+    });
+    el.fileInput.addEventListener('change', function () {
+      handleFiles(el.fileInput.files);
+    });
+
+    el.btnRefresh.addEventListener('click', function () {
+      if (!isConfigured()) { openSettings(); return; }
+      fetchMessages({ silent: false });
+    });
+
+    el.btnNotify.addEventListener('click', toggleNotifications);
+
+    el.btnSettings.addEventListener('click', openSettings);
+    el.btnOpenSettingsInline.addEventListener('click', openSettings);
+    el.btnCloseSettings.addEventListener('click', closeSettings);
+    el.modal.addEventListener('click', function (e) {
+      if (e.target === el.modal) closeSettings();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && el.modal.classList.contains('is-open')) closeSettings();
+    });
+
+    el.btnSave.addEventListener('click', saveSettingsFromForm);
+    el.btnTest.addEventListener('click', testConnection);
+
+    el.btnToggleToken.addEventListener('click', function () {
+      var showing = el.fToken.type === 'text';
+      el.fToken.type = showing ? 'password' : 'text';
+      el.btnToggleToken.textContent = showing ? '보기' : '숨기기';
+    });
+
+    el.swNotify.addEventListener('click', toggleNotifications);
+
+    el.fInterval.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') saveSettingsFromForm();
+    });
+
+    el.chat.addEventListener('scroll', function () {
+      if (nearBottom()) {
+        el.btnJump.classList.remove('is-visible');
+        if (state.unread > 0) {
+          state.unread = 0;
+          updateTitle();
+        }
+      }
+    });
+    el.btnJump.addEventListener('click', function () { scrollToBottom(true); });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        state.unread = 0;
+        updateTitle();
+        if (isConfigured()) fetchMessages({ silent: true });
+      }
+    });
+
+    ['dragover', 'drop'].forEach(function (type) {
+      document.addEventListener(type, function (e) { e.preventDefault(); });
+    });
+    document.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+  }
+
+  function init() {
+    cacheDom();
+    bindEvents();
+
+    el.emptyChar.innerHTML = characterSvg(78, 'empty');
+
+    setConn(isConfigured() ? 'loading' : 'unset');
+    updateNotifyButton();
+    updateSendButton();
+    updateTitle();
+    autoGrow();
+
+    if (!storageWorks) {
+      toast('이 브라우저에서는 설정 저장이 제한돼요. https 주소에서 열면 잘 동작해요.');
+    }
+
+    if (isConfigured()) {
+      fetchMessages({ silent: false });
+      startPolling();
+    } else {
+      openSettings();
+    }
+
+    window.addEventListener('beforeunload', stopPolling);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
