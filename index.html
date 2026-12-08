@@ -836,12 +836,12 @@
     overflow-wrap: anywhere;
   }
   .msg--user .quote {
-    background: rgba(255, 255, 255, .17);
-    border-left-color: rgba(255, 255, 255, .7);
-    color: rgba(255, 255, 255, .92);
+    background: #EFF5FF;
+    border-left-color: var(--blue-3);
+    color: var(--muted);
   }
-  .msg--user .quote[data-jump]:hover { background: rgba(255, 255, 255, .26); }
-  .msg--user .quote b { color: #fff; }
+  .msg--user .quote[data-jump]:hover { background: #E4EEFF; }
+  .msg--user .quote b { color: var(--blue); }
 
   .msg.is-flash .bubble,
   .msg.is-flash .card { animation: flashHit 1.3s ease-out; }
@@ -893,7 +893,12 @@
   .reply-bar .rb-x:hover { background: #E2ECFC; color: var(--ink-2); }
 
   /* ── 카드 ─────────────────────────────────────────────── */
-  .bubble-col.has-card { max-width: min(88%, 660px); }
+  .bubble-col.has-card { max-width: min(88%, 660px); width: 100%; }
+  .bubble-col.has-card > .bubble,
+  .bubble-col.has-card > .quote { align-self: flex-start; max-width: 100%; }
+  .msg--user .bubble-col.has-card > .bubble,
+  .msg--user .bubble-col.has-card > .quote { align-self: flex-end; }
+  .bubble-col > .quote { margin-bottom: 5px; }
 
   .card {
     width: 100%;
@@ -2077,7 +2082,7 @@
       h = line.match(/^\s*(#{1,4})\s+(.*)$/);
       if (h) {
         flushList();
-        lv = Math.min(h[1].length + 1, 4);
+        lv = Math.min(h[1].length, 4);
         html += '<h' + lv + ' class="card-h' + lv + '">' + renderInline(h[2], ctx) + '</h' + lv + '>';
         i++; continue;
       }
@@ -2128,7 +2133,8 @@
         i++;
       }
       if (!para.length) { para.push(lines[i]); i++; }
-      html += '<p>' + para.map(function (t) { return renderInline(t, ctx); }).join('<br>') + '</p>';
+      var phtml = para.map(function (t) { return renderInline(t, ctx); }).join('<br>');
+      if (phtml.replace(/<br>/g, '').trim()) html += '<p>' + phtml + '</p>';
     }
 
     flushList();
@@ -2163,6 +2169,8 @@
     var s = String(text == null ? '' : text)
       .replace(/`{3,}\s*card\s*/gi, ' ')
       .replace(/`{3,}/g, ' ');
+    var inner = parseInlineQuote(s);
+    if (inner.quote) s = inner.body;
     s = plainText(s);
     if (s.length > 90) s = s.slice(0, 89) + '…';
     return s || '메시지';
