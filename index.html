@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#F5F7FB">
 <meta name="description" content="피클 on PC">
 <title>피클 on PC</title>
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./pickle-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="피클">
 <style>
   :root {
     --blue: #2563EB;
@@ -777,6 +781,250 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* ── 답장 ─────────────────────────────────────────────── */
+  .reply-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 20px;
+    padding: 0 6px;
+    margin-left: 1px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--muted-2);
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity .15s, background .15s, color .15s;
+  }
+  .reply-btn svg { display: block; }
+  .msg:hover .reply-btn, .reply-btn:focus-visible { opacity: 1; }
+  .reply-btn:hover { background: var(--blue-mist); color: var(--blue); }
+  @media (hover: none) { .reply-btn { opacity: .6; } }
+
+  .quote {
+    display: block;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-left: 3px solid var(--blue-3);
+    border-radius: 3px 11px 11px 3px;
+    background: #F0F5FF;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    letter-spacing: -.01em;
+    text-align: left;
+    cursor: default;
+    transition: background .15s;
+  }
+  .quote[data-jump] { cursor: pointer; }
+  .quote[data-jump]:hover { background: #E5EEFF; }
+  .quote b {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--blue);
+    margin-bottom: 1px;
+  }
+  .quote .quote-txt {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .msg--user .quote {
+    background: rgba(255, 255, 255, .17);
+    border-left-color: rgba(255, 255, 255, .7);
+    color: rgba(255, 255, 255, .92);
+  }
+  .msg--user .quote[data-jump]:hover { background: rgba(255, 255, 255, .26); }
+  .msg--user .quote b { color: #fff; }
+
+  .msg.is-flash .bubble,
+  .msg.is-flash .card { animation: flashHit 1.3s ease-out; }
+
+  .reply-bar {
+    display: none;
+    align-items: center;
+    gap: 9px;
+    margin: 0 2px 8px;
+    padding: 8px 10px;
+    border-radius: 13px;
+    background: #F0F5FF;
+    border: 1px solid #DCE7FB;
+  }
+  .reply-bar.is-visible { display: flex; animation: msgIn .16s ease-out both; }
+  .reply-bar .rb-ic {
+    width: 24px; height: 24px;
+    flex: 0 0 24px;
+    border-radius: 8px;
+    display: grid; place-items: center;
+    background: #fff;
+    color: var(--blue);
+    border: 1px solid #DCE7FB;
+  }
+  .reply-bar .rb-ic svg { display: block; }
+  .reply-bar .rb-txt { flex: 1 1 auto; min-width: 0; }
+  .reply-bar .rb-txt b {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--blue);
+    letter-spacing: -.01em;
+  }
+  .reply-bar .rb-txt span {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .reply-bar .rb-x {
+    width: 26px; height: 26px;
+    flex: 0 0 26px;
+    border-radius: 8px;
+    display: grid; place-items: center;
+    color: var(--muted-2);
+  }
+  .reply-bar .rb-x:hover { background: #E2ECFC; color: var(--ink-2); }
+
+  /* ── 카드 ─────────────────────────────────────────────── */
+  .bubble-col.has-card { max-width: min(88%, 660px); }
+
+  .card {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 14px 30px rgba(15, 23, 42, .05);
+    overflow: hidden;
+  }
+  .bubble-col > * + .card { margin-top: 6px; }
+
+  .card-inner {
+    padding: 14px 16px 12px;
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--ink-2);
+    letter-spacing: -.01em;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .card-inner > :first-child { margin-top: 0; }
+  .card-inner > :last-child { margin-bottom: 0; }
+  .card-inner p { margin: 0 0 8px; }
+  .card-h1, .card-h2 {
+    margin: 2px 0 3px;
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+  .card-h3 {
+    margin: 1px 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: -.01em;
+    line-height: 1.45;
+  }
+  .card-h4 {
+    margin: 12px 0 5px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-2);
+  }
+  .card-inner ul, .card-inner ol { margin: 4px 0 10px; padding-left: 19px; }
+  .card-inner li { margin: 3px 0; }
+  .card-inner li::marker { color: var(--blue-3); }
+  .card-inner hr { border: 0; border-top: 1px solid var(--line-2); margin: 12px 0; }
+  .card-inner blockquote {
+    margin: 10px 0;
+    padding: 9px 11px;
+    border-left: 3px solid var(--blue-3);
+    border-radius: 3px 11px 11px 3px;
+    background: #F6F9FF;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .card-inner table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 10px;
+    font-size: 12.5px;
+  }
+  .card-inner th, .card-inner td {
+    padding: 6px 7px;
+    border-bottom: 1px solid var(--line-2);
+    text-align: left;
+    vertical-align: top;
+  }
+  .card-inner th { color: var(--ink-2); font-weight: 800; background: #FAFBFE; }
+  .card-inner tr:last-child td { border-bottom: 0; }
+  .card-inner a { font-weight: 700; text-decoration: none; }
+  .card-inner a:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 11px 14px 13px;
+    border-top: 1px solid var(--line-2);
+    background: #FBFCFE;
+  }
+
+  .card-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 9px 14px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.3;
+    text-align: left;
+    background: linear-gradient(160deg, var(--blue-2), var(--blue));
+    color: #fff;
+    border: 1px solid transparent;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, .22);
+    transition: transform .14s, box-shadow .16s, opacity .16s, background .16s;
+  }
+  .card-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(37, 99, 235, .28); }
+  .card-btn:active { transform: scale(.98); }
+  .card-btn.is-cancel {
+    background: #F1F5F9;
+    color: var(--ink-2);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  .card-btn.is-cancel:hover { background: #E8EEF7; }
+  .card-btn:disabled { cursor: default; transform: none; box-shadow: none; opacity: .5; }
+  .card-btn.is-sent {
+    background: #ECFDF5;
+    color: #047857;
+    border-color: #C7F0DF;
+    box-shadow: none;
+    opacity: 1;
+  }
+  .card-btn.is-sent::before { content: "✓"; font-weight: 900; }
+  .card-btn.is-sent .cb-label { text-decoration: line-through; text-decoration-thickness: 1px; opacity: .8; }
+
+  .bubble .card-btn { font-size: 12px; padding: 7px 11px; margin: 3px 3px 3px 0; }
+
+  @keyframes flashHit {
+    0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, .45); }
+    30% { box-shadow: 0 0 0 4px rgba(59, 130, 246, .35); }
+    100% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .chat { scroll-behavior: auto; }
@@ -787,9 +1035,15 @@
     .badge span.badge-text { display: none; }
     .badge { padding: 0 8px; }
     .bubble-col { max-width: 80%; }
+    .bubble-col.has-card { max-width: 94%; }
     .bubble { font-size: 14px; }
     .composer-hint .hint-left { font-size: 10px; }
     .jump { bottom: 96px; }
+    .card-inner { font-size: 13.5px; padding: 13px 13px 11px; }
+    .card-actions { padding: 10px 12px 12px; }
+    .card-h1, .card-h2 { font-size: 14.5px; }
+    .card-inner table { font-size: 12px; }
+    .card-btn { padding: 8px 12px; font-size: 12px; }
   }
   @media (max-width: 380px) {
     .icon-btn { width: 32px; height: 32px; }
@@ -897,6 +1151,22 @@
   </button>
 
   <footer class="composer-wrap">
+    <div class="reply-bar" id="replyBar">
+      <div class="rb-ic" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 17 4 12l5-5"/><path d="M20 18v-5a4 4 0 0 0-4-4H4"/>
+        </svg>
+      </div>
+      <div class="rb-txt">
+        <b id="rbTitle">답장</b>
+        <span id="rbText"></span>
+      </div>
+      <button class="rb-x" id="rbClose" type="button" aria-label="답장 취소" title="답장 취소">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
     <div class="composer">
       <button class="attach-btn" id="btnAttach" title="파일 첨부 (최대 15MB)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1021,8 +1291,17 @@
     loadedOnce: false,
     unread: 0,
     hasRendered: false,
-    renderedIds: {}
+    renderedIds: {},
+    byId: {},
+    replyTo: null,
+    sentPrompts: {},
+    promptGuard: {}
   };
+
+  var ICON_URL = (function () {
+    try { return new URL('./pickle-icon.png', document.baseURI).href; }
+    catch (err) { return './pickle-icon.png'; }
+  })();
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -1056,6 +1335,10 @@
     el.btnCloseSettings = $('btnCloseSettings');
     el.btnOpenSettingsInline = $('btnOpenSettingsInline');
     el.toastWrap = $('toastWrap');
+    el.replyBar = $('replyBar');
+    el.rbTitle = $('rbTitle');
+    el.rbText = $('rbText');
+    el.rbClose = $('rbClose');
   }
 
   function safeGet(key) {
@@ -1334,6 +1617,8 @@
     try {
       var n = new Notification('피클 · 새 답장', {
         body: body,
+        icon: ICON_URL,
+        badge: ICON_URL,
         tag: 'pickle-' + m.id,
         renotify: false,
         silent: false
@@ -1386,7 +1671,7 @@
     var parts = [];
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
-      parts.push((m.id || '') + ':' + m.status + ':' + m.message.length +
+      parts.push((m.id || '') + ':' + m.status + ':' + m.message.length + ':' + (m.reply_to || '') +
         (m._optimistic ? ':o' : '') + (m._failed ? ':!' : ''));
     }
     return parts.join('|');
@@ -1407,6 +1692,12 @@
     var frag = document.createDocumentFragment();
     var lastDay = null;
     var idsNow = {};
+
+    var byId = {};
+    for (var k = 0; k < list.length; k++) {
+      if (list[k].id) byId[list[k].id] = list[k];
+    }
+    state.byId = byId;
 
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
@@ -1451,6 +1742,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'msg ' + (isPickle ? 'msg--pickle' : 'msg--user');
     if (m.id) wrap.setAttribute('data-id', m.id);
+    wrap.__msg = m;
 
     if (isPickle) {
       var av = document.createElement('div');
@@ -1462,10 +1754,43 @@
     var col = document.createElement('div');
     col.className = 'bubble-col';
 
-    var bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    bubble.innerHTML = renderMarkdown(m.message);
-    col.appendChild(bubble);
+    // 1) 시트의 reply_to 로 원본을 찾을 수 있으면 그 원본을 인용 박스로 보여 준다.
+    var linked = quoteFor(m);
+    if (linked) col.appendChild(quoteElement(linked));
+
+    // 2) 본문에 붙은 표준 인용 접두어(" > [답장: …]")를 분리한다.
+    var parsed = parseInlineQuote(m.message);
+    if (parsed.quote && !linked) {
+      col.appendChild(quoteElement({ label: '↩ 답장', text: parsed.quote.text, targetId: '' }));
+    }
+
+    // 3) ```card 펜스는 카드 UI로, 나머지는 말풍선으로 그린다.
+    var segs = splitCards(parsed.body);
+    var drew = false;
+    var hasCard = false;
+
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i].type === 'card') {
+        col.appendChild(cardElement(segs[i].text, m));
+        hasCard = true;
+        drew = true;
+      } else if (segs[i].text.trim()) {
+        var bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = renderMarkdown(segs[i].text.trim());
+        markSentButtons(bubble, m);
+        col.appendChild(bubble);
+        drew = true;
+      }
+    }
+
+    if (!drew) {
+      var empty = document.createElement('div');
+      empty.className = 'bubble';
+      empty.innerHTML = renderMarkdown(parsed.body);
+      col.appendChild(empty);
+    }
+    if (hasCard) col.classList.add('has-card');
 
     var meta = document.createElement('div');
     meta.className = 'meta';
@@ -1480,9 +1805,110 @@
       if (st) meta.appendChild(st);
     }
 
+    meta.appendChild(replyButton());
+
     col.appendChild(meta);
     wrap.appendChild(col);
     return wrap;
+  }
+
+  function replyButton() {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'reply-btn';
+    btn.title = '이 메시지에 답장';
+    btn.setAttribute('aria-label', '답장');
+    btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
+      ' stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M9 17 4 12l5-5"/><path d="M20 18v-5a4 4 0 0 0-4-4H4"/></svg><span>답장</span>';
+    return btn;
+  }
+
+  function quoteElement(q) {
+    var node = document.createElement('div');
+    node.className = 'quote';
+
+    var head = document.createElement('b');
+    head.textContent = q.label || '↩ 답장';
+    node.appendChild(head);
+
+    var body = document.createElement('span');
+    body.className = 'quote-txt';
+    body.textContent = q.text || '';
+    node.appendChild(body);
+
+    if (q.targetId) {
+      node.setAttribute('data-jump', q.targetId);
+      node.title = '원본 메시지로 이동';
+      node.setAttribute('role', 'button');
+      node.tabIndex = 0;
+    }
+    return node;
+  }
+
+  function quoteFor(m) {
+    if (!m.reply_to) return null;
+    var orig = state.byId ? state.byId[m.reply_to] : null;
+    if (!orig) return null;
+    var who = orig.sender === 'pickle' ? '피클' : '나';
+    return { label: '↩ ' + who, text: summarizeMessage(orig.message), targetId: orig.id };
+  }
+
+  function jumpToMessage(id) {
+    if (!id) return;
+    var target = null;
+    var nodes = el.list.querySelectorAll('.msg[data-id]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute('data-id') === String(id)) { target = nodes[i]; break; }
+    }
+    if (!target) {
+      toast('원본 메시지를 화면에서 찾지 못했어요. 더 이상 불러오지 않은 메시지일 수 있어요.');
+      return;
+    }
+    try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    catch (err) { target.scrollIntoView(); }
+
+    target.classList.remove('is-flash');
+    void target.offsetWidth;
+    target.classList.add('is-flash');
+    window.setTimeout(function () { target.classList.remove('is-flash'); }, 1400);
+  }
+
+  function startReply(m) {
+    if (!m) return;
+    state.replyTo = {
+      id: m.id || '',
+      sender: m.sender,
+      text: summarizeMessage(m.message)
+    };
+    renderReplyBar();
+    el.input.focus();
+  }
+
+  function cancelReply() {
+    state.replyTo = null;
+    renderReplyBar();
+  }
+
+  function renderReplyBar() {
+    if (!el.replyBar) return;
+    var r = state.replyTo;
+    if (!r) {
+      el.replyBar.classList.remove('is-visible');
+      el.rbText.textContent = '';
+      el.input.placeholder = '피클에게 메시지 보내기…';
+      return;
+    }
+    el.rbTitle.textContent = (r.sender === 'pickle' ? '피클' : '내 메시지') + '에 답장';
+    el.rbText.textContent = r.text;
+    el.replyBar.classList.add('is-visible');
+    el.input.placeholder = '답장을 입력하세요…';
+  }
+
+  function replyPrefix(target) {
+    var s = String(target && target.text ? target.text : '').replace(/\s+/g, ' ').trim() || '메시지';
+    if (s.length > 90) s = s.slice(0, 89) + '…';
+    return '> [답장: ' + s + ']\n\n';
   }
 
   function statusElement(m) {
@@ -1532,14 +1958,25 @@
   var PH_CODE = '\u0001C';
   var PH_LINK = '\u0001L';
 
-  function renderMarkdown(text) {
-    var raw = escapeHtml(text);
+  // 인라인 서식 (코드·링크·카드 버튼)
+  // ctx.buttons 가 있으면 카드 버튼은 본문에서 빼서 그 배열에 모은다.
+  function renderInline(text, ctx) {
+    var raw = escapeHtml(text == null ? '' : text);
     var codes = [];
     var links = [];
+    var collect = ctx && ctx.buttons ? ctx.buttons : null;
 
     raw = raw.replace(/`([^`\n]{1,400})`/g, function (whole, code) {
       codes.push(code);
       return PH_CODE + (codes.length - 1) + '\u0001';
+    });
+
+    raw = raw.replace(/\[([^\]\n]{1,120})\]\((prompt!?):([^)\n]*)\)/gi, function (whole, label, kind, prompt) {
+      var html = '<button type="button" class="card-btn' + (kind === 'prompt!' ? ' is-cancel' : '') +
+        '" data-prompt="' + prompt + '"><span class="cb-label">' + label + '</span></button>';
+      if (collect) { collect.push(html); return ''; }
+      links.push(html);
+      return PH_LINK + (links.length - 1) + '\u0001';
     });
 
     raw = raw.replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/g, function (whole, label, url) {
@@ -1563,9 +2000,248 @@
     raw = raw.replace(/\u0001L(\d+)\u0001/g, function (whole, i) { return links[+i] || ''; });
     raw = raw.replace(/\u0001C(\d+)\u0001/g, function (whole, i) { return '<code>' + codes[+i] + '</code>'; });
 
-    raw = raw.replace(/\r\n/g, '\n').replace(/\n/g, '<br>');
-
     return raw;
+  }
+
+  function renderMarkdown(text) {
+    return renderInline(text, null).replace(/\r\n/g, '\n').replace(/\n/g, '<br>');
+  }
+
+  // ```card … ``` 펜스를 본문과 분리한다. 닫히지 않은 펜스도 카드로 살린다.
+  function splitCards(text) {
+    var lines = String(text == null ? '' : text).replace(/\r\n/g, '\n').split('\n');
+    var segs = [];
+    var buf = [];
+    var card = null;
+    var fence = 0;
+    var i, line, m;
+
+    for (i = 0; i < lines.length; i++) {
+      line = lines[i];
+      m = line.match(/^\s*(`{3,}|~{3,})\s*([A-Za-z]*)\s*$/);
+      if (card === null) {
+        if (m && m[2].toLowerCase() === 'card') {
+          if (buf.length) { segs.push({ type: 'text', text: buf.join('\n') }); buf = []; }
+          card = [];
+          fence = m[1].length;
+          continue;
+        }
+        buf.push(line);
+      } else if (m && !m[2] && m[1].length >= fence) {
+        segs.push({ type: 'card', text: card.join('\n') });
+        card = null;
+      } else {
+        card.push(line);
+      }
+    }
+    if (card !== null) segs.push({ type: 'card', text: card.join('\n') });
+    else if (buf.length) segs.push({ type: 'text', text: buf.join('\n') });
+
+    var out = [];
+    for (i = 0; i < segs.length; i++) {
+      if (segs[i].type === 'card' || segs[i].text.trim()) out.push(segs[i]);
+    }
+    return out;
+  }
+
+  // 카드 본문(제목·목록·표·인용)을 블록 단위 HTML로 만든다.
+  function renderCardBlocks(text, ctx) {
+    var lines = String(text == null ? '' : text).replace(/\r\n/g, '\n').split('\n');
+    var html = '';
+    var i = 0;
+    var listBuf = null;
+    var listTag = 'ul';
+    var line, h, li, para, rows, head, q, row, tag, lv;
+
+    function flushList() {
+      if (listBuf) { html += '<' + listTag + '>' + listBuf.join('') + '</' + listTag + '>'; listBuf = null; }
+    }
+    function rowCells(src) {
+      var s = src.trim();
+      if (s.charAt(0) === '|') s = s.slice(1);
+      if (s.charAt(s.length - 1) === '|') s = s.slice(0, -1);
+      return s.split('|');
+    }
+    function isTableStart(idx) {
+      return lines[idx].indexOf('|') !== -1 && idx + 1 < lines.length &&
+        /^\s*\|?\s*:?-{2,}/.test(lines[idx + 1]);
+    }
+    function startsBlock(src) {
+      return /^\s*(#{1,4}\s|>\s?|[-*\u2022]\s|\d+[.)]\s|-{3,}\s*$|\*{3,}\s*$)/.test(src);
+    }
+
+    while (i < lines.length) {
+      line = lines[i];
+      if (!line.trim()) { flushList(); i++; continue; }
+
+      h = line.match(/^\s*(#{1,4})\s+(.*)$/);
+      if (h) {
+        flushList();
+        lv = Math.min(h[1].length + 1, 4);
+        html += '<h' + lv + ' class="card-h' + lv + '">' + renderInline(h[2], ctx) + '</h' + lv + '>';
+        i++; continue;
+      }
+
+      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flushList(); html += '<hr>'; i++; continue; }
+
+      if (isTableStart(i)) {
+        flushList();
+        head = rowCells(line);
+        i += 2;
+        rows = [];
+        while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1) {
+          rows.push(rowCells(lines[i]));
+          i++;
+        }
+        html += '<table><thead><tr>' + head.map(function (c) {
+          return '<th>' + renderInline(c, ctx) + '</th>';
+        }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
+          return '<tr>' + r.map(function (c) { return '<td>' + renderInline(c, ctx) + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table>';
+        continue;
+      }
+
+      if (/^\s*>/.test(line)) {
+        flushList();
+        q = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) {
+          q.push(lines[i].replace(/^\s*>\s?/, ''));
+          i++;
+        }
+        html += '<blockquote>' + q.map(function (t) { return renderInline(t, ctx); }).join('<br>') + '</blockquote>';
+        continue;
+      }
+
+      li = line.match(/^\s*([-*\u2022]|\d+[.)])\s+(.*)$/);
+      if (li) {
+        tag = /\d/.test(li[1]) ? 'ol' : 'ul';
+        if (listBuf && tag !== listTag) flushList();
+        if (!listBuf) { listBuf = []; listTag = tag; }
+        listBuf.push('<li>' + renderInline(li[2], ctx) + '</li>');
+        i++; continue;
+      }
+
+      flushList();
+      para = [];
+      while (i < lines.length && lines[i].trim() && !startsBlock(lines[i]) && !isTableStart(i)) {
+        para.push(lines[i]);
+        i++;
+      }
+      if (!para.length) { para.push(lines[i]); i++; }
+      html += '<p>' + para.map(function (t) { return renderInline(t, ctx); }).join('<br>') + '</p>';
+    }
+
+    flushList();
+    return html;
+  }
+
+  // 본문 앞의 표준 인용 접두어 " > [답장: …] " 를 인용 정보와 본문으로 나눈다.
+  function parseInlineQuote(text) {
+    var s = String(text == null ? '' : text).replace(/\r\n/g, '\n');
+    var lines = s.split('\n');
+    var quoted = [];
+    var i = 0;
+
+    while (i < lines.length && /^\s*>/.test(lines[i])) {
+      quoted.push(lines[i].replace(/^\s*>\s?/, ''));
+      i++;
+    }
+    if (!quoted.length) return { quote: null, body: s };
+
+    var head = quoted.join(' ').trim();
+    var m = head.match(/^\[?\s*(?:답장|\u21a9)\s*[:：]\s*([\s\S]*?)\s*\]?$/);
+    if (!m) return { quote: null, body: s };
+
+    while (i < lines.length && !lines[i].trim()) i++;
+    return {
+      quote: { text: m[1].replace(/\]$/, '').trim() || '메시지' },
+      body: lines.slice(i).join('\n')
+    };
+  }
+
+  function summarizeMessage(text) {
+    var s = String(text == null ? '' : text)
+      .replace(/`{3,}\s*card\s*/gi, ' ')
+      .replace(/`{3,}/g, ' ');
+    s = plainText(s);
+    if (s.length > 90) s = s.slice(0, 89) + '…';
+    return s || '메시지';
+  }
+
+  function promptKey(m, prompt) {
+    var where = m && m.id ? m.id : 'row' + (m && m.row ? m.row : '0');
+    return where + '|' + prompt;
+  }
+
+  function markSentButtons(root, m) {
+    if (!root) return;
+    var btns = root.querySelectorAll('[data-prompt]');
+    for (var i = 0; i < btns.length; i++) {
+      if (state.sentPrompts[promptKey(m, btns[i].getAttribute('data-prompt'))]) {
+        btns[i].classList.add('is-sent');
+        btns[i].disabled = true;
+      }
+    }
+  }
+
+  function cardElement(cardText, m) {
+    var ctx = { buttons: [] };
+    var html = renderCardBlocks(cardText, ctx);
+
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var inner = document.createElement('div');
+    inner.className = 'card-inner';
+    inner.innerHTML = html;
+    markSentButtons(inner, m);
+    card.appendChild(inner);
+
+    if (ctx.buttons.length) {
+      var acts = document.createElement('div');
+      acts.className = 'card-actions';
+      acts.innerHTML = ctx.buttons.join('');
+      markSentButtons(acts, m);
+      card.appendChild(acts);
+    }
+    return card;
+  }
+
+  function handlePromptClick(btn) {
+    var prompt = btn.getAttribute('data-prompt') || '';
+    if (!prompt.trim() || btn.disabled) return;
+
+    var now = Date.now();
+    if (state.promptGuard[prompt] && now - state.promptGuard[prompt] < 3000) return;
+    state.promptGuard[prompt] = now;
+
+    var host = btn.closest ? btn.closest('.msg') : null;
+    var m = host ? host.__msg : null;
+    var card = btn.closest ? btn.closest('.card') : null;
+    var key = promptKey(m, prompt);
+    state.sentPrompts[key] = 1;
+
+    if (card) {
+      var group = card.querySelectorAll('[data-prompt]');
+      for (var i = 0; i < group.length; i++) {
+        group[i].disabled = true;
+        if (group[i] === btn) group[i].classList.add('is-sent');
+      }
+    } else {
+      btn.disabled = true;
+      btn.classList.add('is-sent');
+    }
+
+    sendText(prompt, {
+      onSent: function () {
+        markSentButtons(el.list, m || {});
+        toast('보냈어요. 피클이 5분 안에 확인해요.', 'ok');
+      },
+      onFail: function () {
+        delete state.sentPrompts[key];
+        render();
+      }
+    });
   }
 
   function isAttachmentLink(label, url) {
@@ -1615,8 +2291,8 @@
   }
 
   function sendMessage() {
-    var text = el.input.value.replace(/\s+$/, '');
-    if (!text.trim()) return;
+    var typed = el.input.value.replace(/\s+$/, '');
+    if (!typed.trim()) return;
 
     if (!isConfigured()) {
       openSettings();
@@ -1624,12 +2300,32 @@
       return;
     }
 
+    var target = state.replyTo;
+    var text = (target ? replyPrefix(target) : '') + typed;
+
+    el.input.value = '';
+    cancelReply();
+    autoGrow();
+    updateSendButton();
+    sendText(text);
+  }
+
+  function sendText(text, opts) {
+    var body = String(text == null ? '' : text).replace(/\s+$/, '');
+    if (!body.trim()) return Promise.resolve(false);
+
+    if (!isConfigured()) {
+      openSettings();
+      toast('먼저 웹 앱 URL과 비밀 토큰을 설정해 주세요.');
+      return Promise.resolve(false);
+    }
+
     var clientId = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     var optimistic = {
       id: clientId,
       created_at: nowStamp(),
       sender: 'user',
-      message: text,
+      message: body,
       status: 'pending',
       reply_to: '',
       row: 0,
@@ -1638,20 +2334,17 @@
     };
 
     state.optimistic.push(optimistic);
-    el.input.value = '';
-    autoGrow();
-    updateSendButton();
     render();
     scrollToBottom(true);
 
-    postSend(optimistic);
+    return postSend(optimistic, opts);
   }
 
-  function postSend(optimistic) {
+  function postSend(optimistic, opts) {
     optimistic._failed = false;
     render();
 
-    apiPost({
+    return apiPost({
       token: settings.token,
       action: 'send',
       id: optimistic.id,
@@ -1663,11 +2356,15 @@
       render();
       scrollToBottom(true);
       fetchMessages({ silent: true });
+      if (opts && opts.onSent) opts.onSent(data);
+      return true;
     }).catch(function (err) {
       optimistic._failed = true;
       setConn('error', err.message);
       render();
       toast('보내지 못했어요: ' + (err.message || '알 수 없는 오류'), 'error');
+      if (opts && opts.onFail) opts.onFail(err);
+      return false;
     });
   }
 
@@ -1989,6 +2686,31 @@
   function bindEvents() {
     el.btnSend.addEventListener('click', sendMessage);
 
+    el.list.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+
+      var promptBtn = t.closest('[data-prompt]');
+      if (promptBtn) { e.preventDefault(); handlePromptClick(promptBtn); return; }
+
+      var jumpEl = t.closest('[data-jump]');
+      if (jumpEl) { jumpToMessage(jumpEl.getAttribute('data-jump')); return; }
+
+      var replyBtn = t.closest('.reply-btn');
+      if (replyBtn) {
+        var host = replyBtn.closest('.msg');
+        if (host && host.__msg) startReply(host.__msg);
+      }
+    });
+
+    el.list.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var j = e.target && e.target.closest ? e.target.closest('[data-jump]') : null;
+      if (j) { e.preventDefault(); jumpToMessage(j.getAttribute('data-jump')); }
+    });
+
+    el.rbClose.addEventListener('click', cancelReply);
+
     el.input.addEventListener('input', function () {
       autoGrow();
       updateSendButton();
@@ -2027,7 +2749,9 @@
       if (e.target === el.modal) closeSettings();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && el.modal.classList.contains('is-open')) closeSettings();
+      if (e.key !== 'Escape') return;
+      if (el.modal.classList.contains('is-open')) { closeSettings(); return; }
+      if (state.replyTo) cancelReply();
     });
 
     el.btnSave.addEventListener('click', saveSettingsFromForm);
